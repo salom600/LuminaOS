@@ -1,7 +1,11 @@
-# LuminaOS package list — Alpine apk
-# Lines starting with # are comments. Blank lines are ignored.
 
-# === core system =============================================================
+# ============================================================================
+# NOZHAT - Minimal System Package Manifest
+# Alpine Linux 3.24 / x86_64
+# System base only - user applications are installed through NOZHAT Store
+# ============================================================================
+
+# === Core system ============================================================
 alpine-base
 busybox
 busybox-extras
@@ -30,23 +34,17 @@ file
 less
 which
 
-# === kernel & firmware =======================================================
-# linux-firmware is the meta-package: it pulls in ALL sub-packages including
-# i915, amdgpu, rtw88, iwlwifi, etc.  Don't add the sub-packages directly —
-# their standalone names change between Alpine versions.
+# === Kernel and firmware ====================================================
 linux-lts
 linux-firmware
 mkinitfs
 
-# === boot ====================================================================
-syslinux
-grub
-grub-efi
+# === Boot and installation tools ===========================================
 efibootmgr
 mtools
 dosfstools
 
-# === device & session ========================================================
+# === Device and session management ========================================
 udev
 dbus
 elogind
@@ -54,7 +52,7 @@ polkit
 polkit-elogind
 seatd
 
-# === networking ==============================================================
+# === Networking =============================================================
 networkmanager
 networkmanager-wifi
 wpa_supplicant
@@ -62,54 +60,46 @@ iwd
 wireless-tools
 iptables
 nftables
-openssh
 curl
 wget
-rsync
 ca-certificates
-bind-tools
 avahi
 network-manager-applet
 
-# === wayland / hyprland ======================================================
+# === Wayland and desktop ====================================================
 hyprland
 hyprcursor
 hyprlang
-hyprpaper
-hypridle
+swaybg
 waybar
 wofi
 kitty
 swaylock
 swayidle
 wl-clipboard
-cliphist
 slurp
 grim
 wl-mirror
-xdg-desktop-portal-hyprland
+xdg-desktop-portal
+xdg-desktop-portal-wlr
 xdg-desktop-portal-gtk
 xdg-utils
 polkit-gnome
-ly
+dunst
 
-# === mesa / graphics =========================================================
+# === NOZHAT Store ===========================================================
+jq
+zenity
+flatpak
+
+# === Graphics and GPU =======================================================
 mesa-dri-gallium
 mesa-egl
 mesa-gbm
 mesa-gl
-mesa-vulkan-ati
-mesa-vulkan-intel
-mesa-vulkan-layers
-vulkan-loader
-vulkan-tools
 libdrm
-libva
-libva-intel-driver
-libva-mesa-driver
-mesa-va-gallium
 
-# === audio ===================================================================
+# === Audio ==================================================================
 pipewire
 pipewire-pulse
 pipewire-alsa
@@ -119,7 +109,7 @@ alsa-plugins
 alsa-utils
 pavucontrol
 
-# === fonts & input ===========================================================
+# === Fonts and input ========================================================
 ttf-dejavu
 ttf-liberation
 font-noto
@@ -129,71 +119,27 @@ font-noto-arabic
 font-roboto
 font-awesome
 ibus
-ibus-pinyin
+ibus-libpinyin
 fcitx5
 
-# === theming =================================================================
+# === Themes and icons =======================================================
 papirus-icon-theme
 adwaita-icon-theme
-tela-icon-theme
-bibata-cursor-theme
 gtk+3.0
-gtk-engines
 gtk-update-icon-cache
-gnome-themes-extra
 
-# === applications ============================================================
-firefox
-firefox-ublock-origin
+# === File manager and archive support ======================================
 thunar
 thunar-volman
 thunar-archive-plugin
-file-roller
 gvfs
 gvfs-smb
-ranger
-vim
-neovim
-nano
-htop
-btop
-git
-git-doc
-tmux
-man-db
-man-pages
-docs
-flatpak
-
-# === archive / media =========================================================
-file-roller
+xarchiver
 unzip
 zip
 p7zip
-xarchiver
-ffmpeg
-ffmpeg-libs
-gst-plugins-good
-gst-plugins-bad
-gst-plugins-ugly
-gst-libav
-mpv
-vlc
 
-# === image / office ==========================================================
-gimp
-inkscape
-imagemagick
-libreoffice
-libreoffice-gtk
-evince
-eog
-
-# === gaming ==================================================================
-mangohud
-gamemode
-
-# === disk / fs ===============================================================
+# === Filesystems and disks ==================================================
 e2fsprogs
 btrfs-progs
 xfsprogs
@@ -203,27 +149,23 @@ exfatprogs
 udisks2
 udisks2-lang
 
-# === power / laptop ==========================================================
+# === Power management =======================================================
 acpid
 acpi
 tlp
 upower
 
-# === locale ==================================================================
+# === Localization ===========================================================
 musl-locales
 musl-locales-lang
 
-# === security ================================================================
-nftables
+# === Security ===============================================================
 firewalld
 libcap-ng
 libpwquality
 cracklib
 
-# === installer ===============================================================
-calamares
-calamares-extensions
+# === Installer and filesystem support ======================================
 python3
-py3-qt5
 py3-yaml
-zenity
+squashfs-tools

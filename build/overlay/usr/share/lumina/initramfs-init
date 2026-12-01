@@ -1,0 +1,161 @@
+
+#!/bin/sh
+# ============================================================================
+# NOZHAT Live Boot - Alpine Linux initramfs
+# Locate the ISO, mount its SquashFS image and create a writable OverlayFS.
+# ============================================================================
+
+PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export PATH
+
+BB=/bin/busybox
+LIVE_IMAGE=/lumina/lumina.squashfs
+MEDIA=/run/live/media
+LOWER=/run/live/lower
+RAM=/run/live/ram
+NEWROOT=/newroot
+
+log() {
+    echo "[NOZHAT] $*" > /dev/console 2>/dev/null || true
+    echo "[NOZHAT] $*" > /dev/kmsg 2>/dev/null || true
+}
+
+fail() {
+    log "BOOT ERROR: $*"
+    log "Emergency shell started. Type reboot to restart."
+    exec "$BB" sh
+}
+
+for arg in $("$BB" cat /proc/cmdline 2>/dev/null); do
+    case "$arg" in
+        lumina.live=/*)
+            LIVE_IMAGE=${arg#lumina.live=}
+            ;;
+    esac
+done
+
+# Prepare mount points before mounting anything.
+"$BB" mkdir -p \
+    /proc /sys /dev /dev/pts /dev/shm /run \
+    "$MEDIA" "$LOWER" "$RAM" "$NEWROOT"
+
+"$BB" mount -t proc -o nosuid,noexec,nodev proc /proc \
+    || fail "Cannot mount /proc"
+
+"$BB" mount -t sysfs -o nosuid,noexec,nodev sysfs /sys \
+    || fail "Cannot mount /sys"
+
+"$BB" mount -t devtmpfs -o mode=0755,nosuid devtmpfs /dev 2>/dev/null \
+    || "$BB" mount -t tmpfs -o mode=0755,nosuid tmpfs /dev \
+    || fail "Cannot mount /dev"
+
+"$BB" mkdir -p /dev/pts /dev/shm
+
+"$BB" mount -t devpts -o gid=5,mode=0620,nosuid,noexec \
+    devpts /dev/pts 2>/dev/null || true
+
+"$BB" mount -t tmpfs -o mode=1777,nosuid,nodev \
+    shm /dev/shm 2>/dev/null || true
+
+"$BB" mount -t tmpfs -o mode=0755,nosuid,nodev \
+    tmpfs /run || fail "Cannot mount /run"
+
+"$BB" mkdir -p "$MEDIA" "$LOWER" "$RAM" "$NEWROOT"
+
+"$BB" mdev -s 2>/dev/null || true
+
+# Load storage, filesystem and overlay modules.
+for module in \
+    loop overlay squashfs isofs \
+    usbcore xhci_pci xhci_hcd ehci_pci ehci_hcd \
+    uhci_hcd ohci_pci ohci_hcd usb_storage uas \
+    sd_mod sr_mod cdrom \
+    ahci ata_piix nvme mmc_block \
+    virtio_pci virtio_blk
+do
+    /sbin/modprobe "$module" 2>/dev/null || true
+done
+
+log "Searching for NOZHAT installation media..."
+
+FOUND=
+COUNT=0
+
+while [ "$COUNT" -lt 60 ] && [ -z "$FOUND" ]; do
+    "$BB" mdev -s 2>/dev/null || true
+
+    for device in \
+        /dev/sr* \
+        /dev/sd* \
+        /dev/nvme*n* \
+        /dev/nvme*n*p* \
+        /dev/mmcblk* \
+        /dev/mmcblk*p* \
+        /dev/vd* \
+        /dev/hd*
+    do
+        [ -b "$device" ] || continue
+
+        if "$BB" mount -t iso9660 -o ro "$device" "$MEDIA" 2>/dev/null; then
+            if [ -f "$MEDIA$LIVE_IMAGE" ]; then
+                FOUND="$device"
+                break
+            fi
+
+            "$BB" umount "$MEDIA" 2>/dev/null || true
+        fi
+    done
+
+    [ -n "$FOUND" ] && break
+
+    COUNT=$((COUNT + 1))
+    "$BB" sleep 1
+done
+
+[ -n "$FOUND" ] || fail "NOZHAT ISO media was not found"
+
+log "Boot media found: $FOUND"
+
+[ -f "$MEDIA$LIVE_IMAGE" ] \
+    || fail "SquashFS image not found: $LIVE_IMAGE"
+
+"$BB" mount -t squashfs -o loop,ro \
+    "$MEDIA$LIVE_IMAGE" "$LOWER" \
+    || fail "Cannot mount the SquashFS image"
+
+"$BB" mount -t tmpfs \
+    -o mode=0755,nosuid,nodev,size=65% \
+    tmpfs "$RAM" \
+    || fail "Cannot create writable RAM layer"
+
+"$BB" mkdir -p "$RAM/upper" "$RAM/work"
+
+"$BB" mount -t overlay overlay \
+    -o "lowerdir=$LOWER,upperdir=$RAM/upper,workdir=$RAM/work" \
+    "$NEWROOT" \
+    || fail "Cannot mount the OverlayFS root"
+
+[ -x "$NEWROOT/sbin/init" ] \
+    || fail "The live system does not contain /sbin/init"
+
+"$BB" mkdir -p \
+    "$NEWROOT/dev" "$NEWROOT/proc" \
+    "$NEWROOT/sys" "$NEWROOT/run"
+
+"$BB" mount -o move /run "$NEWROOT/run" \
+    || fail "Cannot move /run"
+
+"$BB" mount -o move /dev "$NEWROOT/dev" \
+    || fail "Cannot move /dev"
+
+"$BB" mount -o move /proc "$NEWROOT/proc" \
+    || fail "Cannot move /proc"
+
+"$BB" mount -o move /sys "$NEWROOT/sys" \
+    || fail "Cannot move /sys"
+
+log "Starting NOZHAT..."
+
+exec "$BB" switch_root "$NEWROOT" /sbin/init
+
+fail "switch_root failed"
